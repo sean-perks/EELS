@@ -1,6 +1,6 @@
 import geopandas as gpd
 from shapely.geometry import Point
-
+import pprint
 
 nwi_path = r"C:\Users\sperks\.vscode\projects\EELS\gis\testing\NWI_WA_Target_Wetlands_.shp"
 nhd_path = r"C:\Users\sperks\.vscode\projects\EELS\gis\testing\WA_3dhp_Flowline_.shp"
@@ -86,4 +86,4 @@ print("\nStarting graph..")
 graph, segment_to_nodes = build_nhd_river_graph(nhd)
 print(f"Nodes in graph: {len(graph)}")
 print(f"Segments mapped: {len(segment_to_nodes)}")
-
+pprint.pp(graph)
