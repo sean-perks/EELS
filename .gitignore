@@ -1,0 +1,57 @@
+# Python cache and local environment
+__pycache__/
+*.py[cod]
+*.pyo
+*.pyd
+.venv/
+venv/
+ENV/
+env/
+
+# IDE/editor folders
+.idea/
+.vscode/
+*.swp
+*.swo
+*.tmp
+
+# PyCharm / JetBrains
+*.iml
+.idea/**
+
+# VS Code
+.vscode/**
+!.vscode/settings.json
+!.vscode/tasks.json
+!.vscode/launch.json
+!.vscode/extensions.json
+
+# Geany editor
+*.geany
+
+# GitHub / local metadata
+.DS_Store
+Thumbs.db
+
+# Ignore large GIS source data and generated spatial outputs
+# This keeps shapefiles, geodatabases, and other big raster/vector data out of git.
+gis/
+
+# Optional: ignore common generated GIS artifacts if they are created in project folders
+*.shp
+*.shx
+*.dbf
+*.prj
+*.cpg
+*.sbx
+*.sbn
+*.gdb/
+*.gpkg
+*.tif
+*.tiff
+*.img
+*.aux.xml
+*.xml
+
+# Keep project source files tracked; only ignore data-heavy outputs.
+# If you later want to track a specific GIS file, use git add -f <file>
