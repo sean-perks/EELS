@@ -1,34 +1,103 @@
 import geopandas as gpd
+from shapely.geometry import Point
+from GisTools import *
 
 # learning module for network analysis
 
-nhd_path = r"gis\testing\Test_Area_1.shp"
 
-nhd = gpd.read_file(nhd_path)
-print(nhd.columns)
+#constants
+SNAP_DISTANCE = 1e-6
+NHD_PATH = r"gis\testing\Test_Area_1.shp"
 
-# iterate through each river segment
-for index, row in nhd.iterrows():
-    # get geometry for each line. Geometry is a set of verticies (points) 
-    # coordinate pairs thta make up the line
-    geom = row.geometry
-    # ignore empty geometries
-    if geom is None or geom.is_empty:
-        continue
 
-    # parts are a line segment that may contain multiple verticies
-    # if it is a multistring, parts contains two lines in one geom. This is NOT expected but 
-    # is handled for just in case. Multistrings would be separated into two lines.  
-    parts = []
-    if geom.geom_type == 'MultiLineString':
-        parts = list(geom.geoms)
-    else:
-        parts = [geom]
-    # for loop really only if it ws a multipart. should be a list len 1 of a LINESTRING
-    for part in parts:
-        print(part)
-    print()
-    print()
-    #print(list(geom.coords))
-    
+
+# will not return the exact original coordinate but VERY close (within the snap distance)
+def node_to_coord(node_xy, snap_distance=SNAP_DISTANCE):
+    x = node_xy[0] * snap_distance
+    y = node_xy[1] * snap_distance
+
+    return (x, y)
+
+     
+# SNAP points together that are within eror distance apart. 
+def snap_point(xy, snap_distance=SNAP_DISTANCE):
+        # convert the coordinate tuple to a python tuple so we can safely index it.
+        xy = tuple(xy)
+
+        # We only need x and y. Some geometries may include a z value, such as
+        # (x, y, z). We ignore z for graph connectivity, because the network is in 2D.
+        if len(xy) < 2:
+            raise ValueError(f"Point must have at least x,y: {xy}")
+        # nTHIS line is what removes the 'z'
+        x, y = xy[:2]
+
+        # This makes coordinates into a stable integer-like key.
+        # Example: (1000.123, 2000.456) with snap_distance=1e-6 becomes
+        # (1000123000, 2000456000) approximately.
+        # This is just a way to group near-identical coordinates together.
+        return (round(x / snap_distance), round(y / snap_distance))
+
+
+def build_graph(gdf):
+    # for testing/network visualization
+    gdfs = [nhd]
+
+    # graph will store the connections of each verticie in the river network
+    # the key is a point coordinate (node) and the values are a set of tuples that each key is directly connected to
+    graph = {}
+    # reverse lookup for each river segment and its start/end coordinates. 
+    segment_to_nodes = {}
+
+    for index, row in nhd.iterrows():
+        # get geometry for each line. Geometry is a set of verticies (points) 
+        # coordinate pairs thta make up the line
+        geom = row.geometry
+        # ignore empty geometries
+        if geom is None or geom.is_empty:
+            continue
+
+        # parts are a line segment that may contain multiple verticies
+        # if it is a multistring, parts contains two lines in one geom. This is NOT expected but 
+        # is handled for just in case. Multistrings would be separated into two lines.  
+        parts = []
+        if geom.geom_type == 'MultiLineString':
+            parts = list(geom.geoms)
+        else:
+            parts = [geom]
+        # for loop really only needed if it ws a multistring. should be a list len = 1 of a LINESTRING
+        for part in parts:
+            coords = list(part.coords)
+
+            start_xy = coords[0]
+            end_xy = coords[-1]
+
+            start_node = snap_point(start_xy)
+            end_node = snap_point(end_xy)
+
+            # add start end to the reverse lookup
+            segment_to_nodes[row['id3dhp']] = (start_node, end_node)
+
+            # setdefault only adds the key if it does not already exist.
+            # If it already exists, we leave it alone.
+            graph.setdefault(start_node, set())
+            graph.setdefault(end_node, set())
+
+            # Add the connection between the two endpoints.
+            # This is the essence of the graph.
+            # If one endpoint connects to the other, then the river segment is an edge.
+            graph[start_node].add(end_node)
+            graph[end_node].add(start_node)
+
+            gdfs.append(GisTools.x_y_to_gdf(start_xy[0], start_xy[1], nhd.crs))
+            gdfs.append(GisTools.x_y_to_gdf(end_xy[0], end_xy[1], nhd.crs))
+    return graph, segment_to_nodes, gdfs
+
+if __name__ == "__main__":
+
+    nhd = gpd.read_file(NHD_PATH)
+
+    graph, segmen_to_nodes, gdfs = build_graph(nhd)
+    GisTools.plot_gdf(gdfs, title="Test Network")
+
+
     

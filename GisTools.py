@@ -2,9 +2,20 @@ from ColorTools import *
 import matplotlib.pyplot as plt
 from input_validation import *
 import geopandas as gpd
+from shapely.geometry import Point
 import os
 
 class GisTools:
+
+
+    @staticmethod
+    def x_y_to_gdf(x, y, crs):
+        point = Point(x, y)
+        gdf = gpd.GeoDataFrame(
+            geometry=[point],
+            crs=crs
+        )
+        return gdf
 
     @staticmethod
     def fast_read_gdb(file_path, layer):
