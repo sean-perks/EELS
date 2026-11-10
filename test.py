@@ -1,6 +1,7 @@
 import geopandas as gpd
 from shapely.geometry import Point
 from GisTools import *
+import pprint
 
 # learning module for network analysis
 
@@ -38,7 +39,7 @@ def snap_point(xy, snap_distance=SNAP_DISTANCE):
         return (round(x / snap_distance), round(y / snap_distance))
 
 
-def build_graph(gdf):
+def build_graph(nhd):
     # for testing/network visualization
     gdfs = [nhd]
 
@@ -96,8 +97,9 @@ if __name__ == "__main__":
 
     nhd = gpd.read_file(NHD_PATH)
 
-    graph, segmen_to_nodes, gdfs = build_graph(nhd)
+    graph, segment_to_nodes, gdfs = build_graph(nhd)
     GisTools.plot_gdf(gdfs, title="Test Network")
+    pprint.pp(graph)
 
 
     
