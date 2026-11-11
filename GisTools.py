@@ -7,7 +7,18 @@ import os
 
 class GisTools:
 
-
+    @staticmethod
+    def many_x_y_to_gdf(list_xy, crs):
+        points= []
+        for t in list_xy:
+            point = Point(t[0], t[1])
+            points.append(point)
+        gdf = gpd.GeoDataFrame(
+            geometry=points,
+            crs=crs
+        )
+        return gdf
+    
     @staticmethod
     def x_y_to_gdf(x, y, crs):
         point = Point(x, y)

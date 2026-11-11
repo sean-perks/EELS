@@ -13,9 +13,12 @@ NHD_PATH = r"gis\testing\Test_Area_1.shp"
 
 
 # will not return the exact original coordinate but VERY close (within the snap distance)
-def node_to_coord(node_xy, snap_distance=SNAP_DISTANCE):
-    x = node_xy[0] * snap_distance
-    y = node_xy[1] * snap_distance
+def node_to_coord(node_xy, snap_distance=SNAP_DISTANCE, fuzz=None):
+    if not fuzz:
+        fuzz = 0
+
+    x = node_xy[0] * snap_distance + fuzz
+    y = node_xy[1] * snap_distance + fuzz
 
     return (x, y)
 
@@ -98,8 +101,23 @@ if __name__ == "__main__":
     nhd = gpd.read_file(NHD_PATH)
 
     graph, segment_to_nodes, gdfs = build_graph(nhd)
-    GisTools.plot_gdf(gdfs, title="Test Network")
-    pprint.pp(graph)
+
+    gdfs2= [nhd]
+
+    for k, v in graph.items():
+        nets = []
+        nets.append(node_to_coord((k[0], k[1])))
+        for xy in v:
+            nets.append(node_to_coord((xy[0], xy[1]), fuzz=5))
+    
+        gdfs2.append(GisTools.many_x_y_to_gdf(nets, crs=nhd.crs))
+        
+
+        
+    GisTools.plot_gdf(gdfs2, title="Test Network")
+    #pprint.pp(graph)
+
 
 
     
+ 
