@@ -60,7 +60,6 @@ class GisTools:
         """
         # Create a plot
         fig, ax = plt.subplots(figsize=figsize)
-        c = 0
         bm_count = 0
         if basemap is not None:
             basemaps = []
@@ -80,20 +79,12 @@ class GisTools:
         if colors is None:
             colors = ColorTools.get_random_color_list(len(gdfs) + bm_count)
 
-        for gdf in gdfs:
+        for i, gdf in enumerate(gdfs):
             if gdf is not None:
-                # Plot the GeoDataFrame
-                c += 1
-        if c > 0:
-            # Set title and labels
-            ax.set_title(title)
-            ax.set_xlabel("Longitude")
-            ax.set_ylabel("Latitude")
+                gdf.plot(ax=ax, color=colors[i % len(colors)], alpha=alpha)
 
-            # Show the plot
-            plt.show()
-        else:
-            print("nothing to plot")
+        ax.set_title(title)
+        plt.show()
 
     @staticmethod
     def animate_list_of_geoms(data_list, interval=100, color=None, accumulate=True):

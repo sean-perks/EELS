@@ -11,7 +11,8 @@ import time
 #constants
 SNAP_DISTANCE = 1e-6
 NHD_PATH = r"gis\testing\Test_Area_1.shp"
-
+NWI_PATH = r"gis\testing\NWI_test_area.shp"
+CRS = "EPSG:9674"
 
 
 # will not return the exact original coordinate but VERY close (within the snap distance)
@@ -98,37 +99,8 @@ def build_graph(nhd):
             gdfs.append(GisTools.x_y_to_gdf(end_xy[0], end_xy[1], nhd.crs))
     return graph, segment_to_nodes, gdfs
 
-if __name__ == "__main__":
-
-
-
-    nhd = gpd.read_file(NHD_PATH)
-
-    avg_xy = []
-    for geom in nhd.geometry:
-        x = 0
-        y = 0
-        for coords in geom.xy:
-            x += coords[0]
-            y += coords[1]
-
-        x = x/len(coords)
-        y = y/len(coords)
-        xy_avg = (x + y) / 2
-
-        avg_xy.append(xy_avg)
-    nhd['Average_xy'] = avg_xy
-    #nhd = nhd.sort_values(by='Average_xy')
-    
-    graph, segment_to_nodes, gdfs = build_graph(nhd)
-
-
-    data = [geom for geom in nhd.geometry]
-
-
-    gdfs2= []
-
-
+def return_node_geoms(graph):
+    gdfs= []
     for k, v in graph.items():
         nets = []
         c = node_to_coord((k[0], k[1]))
@@ -136,17 +108,44 @@ if __name__ == "__main__":
         nets.append(c)
         for xy in v:
             nets.append(node_to_coord((xy[0], xy[1]), fuzz=5))
-    
-        gdfs2.append(GisTools.many_x_y_to_gdf(nets, crs=nhd.crs).geometry)
-
+        gdfs.append(GisTools.many_x_y_to_gdf(nets, crs=CRS).geometry)
     node_data = []
-    for p in gdfs2:
+    for p in gdfs:
         for n in p:
             node_data.append(n)
 
-    GisTools.animate_list_of_geoms([data, node_data], interval=75)
-        
-    #GisTools.plot_gdf(gdfs2, title="Test Network", animation=1)
+    return node_data
+
+if __name__ == "__main__":
+
+
+
+    nhd = gpd.read_file(NHD_PATH).to_crs(CRS)
+    nwi = gpd.read_file(NWI_PATH).to_crs(CRS)
+
+
+    nhd_dif = gpd.overlay(
+        nhd,
+        nwi,
+        how="difference"
+    )
+
+    
+    nhd_dif = nhd_dif[nhd_dif.geometry.length > 1e-6]
+    nhd_dif = nhd_dif[~nhd_dif.geometry.is_empty]
+    nhd_dif = nhd_dif[nhd_dif.geometry.length > 0]
+
+    graph, segment_to_nodes, gdfs = build_graph(nhd_dif)
+
+
+    nhd_data = [geom for geom in nhd.geometry]
+    node_data = return_node_geoms(graph)
+
+
+
+    GisTools.animate_list_of_geoms([nhd_data, node_data], interval=75)
+
+
     #pprint.pp(graph)
 
 
