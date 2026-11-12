@@ -1,7 +1,9 @@
 import geopandas as gpd
-from shapely.geometry import Point
+from shapely.geometry import Point, LineString
 from GisTools import *
 import pprint
+import time
+
 
 # learning module for network analysis
 
@@ -98,23 +100,53 @@ def build_graph(nhd):
 
 if __name__ == "__main__":
 
+
+
     nhd = gpd.read_file(NHD_PATH)
 
+    avg_xy = []
+    for geom in nhd.geometry:
+        x = 0
+        y = 0
+        for coords in geom.xy:
+            x += coords[0]
+            y += coords[1]
+
+        x = x/len(coords)
+        y = y/len(coords)
+        xy_avg = (x + y) / 2
+
+        avg_xy.append(xy_avg)
+    nhd['Average_xy'] = avg_xy
+    #nhd = nhd.sort_values(by='Average_xy')
+    
     graph, segment_to_nodes, gdfs = build_graph(nhd)
 
-    gdfs2= [nhd]
+
+    data = [geom for geom in nhd.geometry]
+
+
+    gdfs2= []
+
 
     for k, v in graph.items():
         nets = []
-        nets.append(node_to_coord((k[0], k[1])))
+        c = node_to_coord((k[0], k[1]))
+        #print(c)
+        nets.append(c)
         for xy in v:
             nets.append(node_to_coord((xy[0], xy[1]), fuzz=5))
     
-        gdfs2.append(GisTools.many_x_y_to_gdf(nets, crs=nhd.crs))
-        
+        gdfs2.append(GisTools.many_x_y_to_gdf(nets, crs=nhd.crs).geometry)
 
+    node_data = []
+    for p in gdfs2:
+        for n in p:
+            node_data.append(n)
+
+    GisTools.animate_list_of_geoms([data, node_data], interval=75)
         
-    GisTools.plot_gdf(gdfs2, title="Test Network")
+    #GisTools.plot_gdf(gdfs2, title="Test Network", animation=1)
     #pprint.pp(graph)
 
 

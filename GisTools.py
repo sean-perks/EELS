@@ -1,9 +1,11 @@
 from ColorTools import *
 import matplotlib.pyplot as plt
+import matplotlib.animation as animation
+
 from input_validation import *
 import geopandas as gpd
-from shapely.geometry import Point
-import os
+from shapely.geometry import Point, LineString
+import numpy as np
 
 class GisTools:
 
@@ -81,7 +83,6 @@ class GisTools:
         for gdf in gdfs:
             if gdf is not None:
                 # Plot the GeoDataFrame
-                gdf_plot = gdf.plot(ax=ax, color=colors[c % len(colors)], alpha=alpha)
                 c += 1
         if c > 0:
             # Set title and labels
@@ -93,3 +94,59 @@ class GisTools:
             plt.show()
         else:
             print("nothing to plot")
+
+    @staticmethod
+    def animate_list_of_geoms(data_list, interval=100, color=None, accumulate=True):
+            fig, ax = plt.subplots()
+    
+            if not isinstance(data_list[0], list):
+                data_list = [data_list]
+    
+            artists = []
+            accumulated = []
+    
+            has_color = True
+            if not color:
+                colors = ColorTools.get_random_color_list(sum([len(d) for d in data_list]))
+                has_color
+    
+            for data in data_list:
+                for i, geom in enumerate(data):
+                
+                    # draw the line
+                    if has_color is False:
+                        color = colors[i]
+                    # POINT
+                    if isinstance(geom, Point):
+                        p, = ax.plot(
+                            [geom.x], [geom.y],
+                            linestyle='None',
+                            marker='o',
+                            color=color,
+                            markersize=4
+                        )
+    
+                        if accumulate:
+                            accumulated.append(p)
+                            artists.append(list(accumulated))
+                        else:
+                            artists.append([p])
+                # LINESTRING
+                    elif isinstance(geom, LineString):
+                        x, y = geom.xy
+                        line, = ax.plot(x, y, color=color, linewidth=2)
+    
+                        if accumulate:
+                            accumulated.append(line)
+                            artists.append(list(accumulated))
+                        else:
+                            artists.append([line])
+    
+    
+    
+            ani = animation.ArtistAnimation(fig=fig, artists=artists, interval=interval)
+            plt.show()
+
+if __name__ == "__main__":
+
+   pass
