@@ -6,6 +6,7 @@ from input_validation import *
 import geopandas as gpd
 from shapely.geometry import Point, LineString
 import numpy as np
+import os
 
 class GisTools:
 
@@ -89,21 +90,21 @@ class GisTools:
     @staticmethod
     def animate_list_of_geoms(data_list, interval=100, color=None, accumulate=True):
             fig, ax = plt.subplots()
-    
+
             if not isinstance(data_list[0], list):
                 data_list = [data_list]
-    
+
             artists = []
             accumulated = []
-    
+
             has_color = True
             if not color:
                 colors = ColorTools.get_random_color_list(sum([len(d) for d in data_list]))
                 has_color
-    
+
             for data in data_list:
                 for i, geom in enumerate(data):
-                
+
                     # draw the line
                     if has_color is False:
                         color = colors[i]
@@ -116,7 +117,7 @@ class GisTools:
                             color=color,
                             markersize=4
                         )
-    
+
                         if accumulate:
                             accumulated.append(p)
                             artists.append(list(accumulated))
@@ -126,15 +127,14 @@ class GisTools:
                     elif isinstance(geom, LineString):
                         x, y = geom.xy
                         line, = ax.plot(x, y, color=color, linewidth=2)
-    
+
                         if accumulate:
                             accumulated.append(line)
                             artists.append(list(accumulated))
                         else:
                             artists.append([line])
-    
-    
-    
+
+
             ani = animation.ArtistAnimation(fig=fig, artists=artists, interval=interval)
             plt.show()
 

@@ -99,7 +99,7 @@ def build_graph(nhd):
             gdfs.append(GisTools.x_y_to_gdf(end_xy[0], end_xy[1], nhd.crs))
     return graph, segment_to_nodes, gdfs
 
-def return_node_geoms(graph):
+def return_node_geoms(graph, fuzz=None):
     gdfs= []
     for k, v in graph.items():
         nets = []
@@ -107,7 +107,7 @@ def return_node_geoms(graph):
         #print(c)
         nets.append(c)
         for xy in v:
-            nets.append(node_to_coord((xy[0], xy[1]), fuzz=5))
+            nets.append(node_to_coord((xy[0], xy[1]), fuzz=fuzz))
         gdfs.append(GisTools.many_x_y_to_gdf(nets, crs=CRS).geometry)
     node_data = []
     for p in gdfs:
@@ -130,7 +130,6 @@ if __name__ == "__main__":
         how="difference"
     )
 
-    
     nhd_dif = nhd_dif[nhd_dif.geometry.length > 1e-6]
     nhd_dif = nhd_dif[~nhd_dif.geometry.is_empty]
     nhd_dif = nhd_dif[nhd_dif.geometry.length > 0]
@@ -138,13 +137,18 @@ if __name__ == "__main__":
     graph, segment_to_nodes, gdfs = build_graph(nhd_dif)
 
 
-    nhd_data = [geom for geom in nhd.geometry]
+    nhd_data = [geom for geom in nhd_dif.geometry]
     node_data = return_node_geoms(graph)
+    node_gdf = gpd.GeoDataFrame(geometry=node_data, crs=CRS)
 
 
+    gdf1 = gpd.read_file(r"C:\Users\sperks\Documents\ArcGIS\Projects\EELS\test_diff_clip.shp")
+    gdf2 = gpd.read_file(r"C:\Users\sperks\Documents\ArcGIS\Projects\EELS\test_node_points.shp")
 
-    GisTools.animate_list_of_geoms([nhd_data, node_data], interval=75)
+    GisTools.plot_gdf([gdf1, gdf2])
+    GisTools.plot_gdf([nhd_dif, node_gdf])
 
+    
 
     #pprint.pp(graph)
 
