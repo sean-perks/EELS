@@ -11,6 +11,11 @@ import os
 class GisTools:
 
     @staticmethod
+    def buffer_gdf(gdf, distance):
+        gdf["geometry"] = gdf.geometry.buffer(distance)
+        return gdf
+
+    @staticmethod
     def many_x_y_to_gdf(list_xy, crs):
         points= []
         for t in list_xy:

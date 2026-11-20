@@ -2,6 +2,9 @@ import geopandas as gpd
 from shapely.geometry import Point, LineString
 import matplotlib.pyplot as plt
 from GisTools import *
+from functools import wraps
+import time
+
 
 
 #  1. Inputs
@@ -10,9 +13,18 @@ NWI_PATH = r"gis\testing\NWI_test_area.shp"
 CRS = "EPSG:9674"
 SNAP_DISTANCE = 1e-6
 
+def timer(func):
+    """Used for testing to time function run times"""
+    @wraps(func)
+    def wrapper(*args, **kwargs):
+        start = time.perf_counter()
+        result = func(*args, **kwargs)
+        elapsed = time.perf_counter() - start
+        print(f"{func.__name__} took {elapsed:.4f} seconds")
+        return result
+    return wrapper
 
-
-# 2. Graph helpers
+# 2. Graph/GIS helpers
 def snap_point(xy, snap_distance=SNAP_DISTANCE):
     """
     Convert a real x/y coordinate into a stable graph node key.
@@ -44,6 +56,9 @@ def build_river_graph(river_gdf):
     node_to_exact_xy = {}
     # edge geom is start/end points of each seg s the key, nd the full lineString as value.
     edge_geom_lookup = {}
+
+    edge_id = 0
+
 
     for index, row in river_gdf.iterrows():
         geom = row.geometry
@@ -86,37 +101,46 @@ def node_to_point(node, node_to_exact_xy):
     """Return the exact original point for a graph node."""
     return Point(node_to_exact_xy[node])
 
+def graph_nodes_to_gdf(nodes, node_to_exact_xy, crs=CRS):
+    geoms = [node_to_point(node, node_to_exact_xy) for node in nodes]
+    gdf = gpd.GeoDataFrame(
+            geometry=geoms,
+            crs=crs
+        )
+    return gdf
 
-# -----------------------------------------------------------------------------
-# 3) Wetland tagging
-# -----------------------------------------------------------------------------
+def remove_wetland_overlap(river_gdf, wetland_gdf):
+    river_outside_wetlands = gpd.overlay(
+        river_gdf,
+        wetland_gdf,
+        how="difference"
+    )
+
+    return river_outside_wetlands
+
+
+# 3. Wetland tagging
+@timer
 def get_wetland_touching_nodes(graph, node_to_exact_xy, wetland_gdf):
-    """
-    Any node whose exact coordinate falls inside or on a wetland polygon is a
-    wetland-touching node.
+    node_points = gpd.GeoDataFrame(
+        {
+            "node": list(node_to_exact_xy.keys()),
+            "geometry": [Point(xy) for xy in node_to_exact_xy.values()]
+        },
+        crs=wetland_gdf.crs
+    )
 
-    This is the key to turning the graph into wetland-to-wetland paths.
-    """
-    wetland_nodes = set()
+    hits = gpd.sjoin(
+        node_points,
+        wetland_gdf[["geometry"]],
+        how="inner",
+        predicate="intersects"
+    )
 
-    for node, xy in node_to_exact_xy.items():
-        point = Point(xy)
-        for _, wetland_row in wetland_gdf.iterrows():
-            poly = wetland_row.geometry
-            if poly is None or poly.is_empty:
-                continue
-
-            # Use intersects so boundary hits are included.
-            if poly.intersects(point):
-                wetland_nodes.add(node)
-                break
-
-    return wetland_nodes
+    return set(hits["node"])
 
 
-# -----------------------------------------------------------------------------
-# 4) Path enumeration
-# -----------------------------------------------------------------------------
+# 4. Path enumeration
 def find_all_simple_wetland_paths(graph, wetland_nodes):
     """
     Return all simple paths between wetland nodes.
@@ -124,9 +148,6 @@ def find_all_simple_wetland_paths(graph, wetland_nodes):
     A path is a node sequence like:
         [wetland_node_A, river_node_1, river_node_2, wetland_node_B]
 
-    Important:
-    - This is not connected components.
-    - This is not just one big network.
     - This is every route from one wetland-touching node to another.
     - We do not revisit nodes within a single path.
     """
@@ -149,8 +170,8 @@ def find_all_simple_wetland_paths(graph, wetland_nodes):
                 if neighbor in wetland_nodes and neighbor != start:
                     all_paths.append(new_path)
 
+
                 # Continue walking only if we have not reached a wetland node yet.
-                # This keeps the search focused on simple routes between wetlands.
                 if neighbor not in wetland_nodes:
                     stack.append((neighbor, new_path, visited | {neighbor}))
 
@@ -179,12 +200,6 @@ def path_to_linestring(path, node_to_exact_xy, edge_geom_lookup):
         edge_key = tuple(sorted((a, b)))
         seg = edge_geom_lookup.get(edge_key)
 
-        if seg is None:
-            # This should be rare if the path is valid and the graph was built from
-            # the same segment layer. Do not draw a straight line here; instead,
-            # fall back to the exact node coordinates so the failure is visible.
-            coords.extend([node_to_exact_xy[a], node_to_exact_xy[b]])
-            continue
 
         seg_coords = list(seg.coords)
         if not coords:
@@ -199,58 +214,36 @@ def path_to_linestring(path, node_to_exact_xy, edge_geom_lookup):
     return LineString(coords)
 
 
-# -----------------------------------------------------------------------------
-# 5) Optional GIS preprocessing: remove wetland-overlapping river pieces
-# -----------------------------------------------------------------------------
-def remove_wetland_overlap(river_gdf, wetland_gdf):
-    """
-    This step is a spatial preprocessing choice.
 
-    If you want to keep only the river pieces that are outside wetlands, use
-    overlay(..., how='difference').
-
-    If you want the river pieces that are inside wetlands, use
-    overlay(..., how='intersection').
-
-    For a wetland-to-wetland path problem, the safer move is usually to:
-    1) split river at wetland boundaries
-    2) build graph from the split river
-    3) then find wetland paths from the graph
-    """
-    river_outside_wetlands = gpd.overlay(
-        river_gdf,
-        wetland_gdf,
-        how="difference"
-    )
-
-    return river_outside_wetlands
 
 
 # -----------------------------------------------------------------------------
 # 6) Example workflow
 # -----------------------------------------------------------------------------
 if __name__ == "__main__":
+
     print("Loading NWI and NHD")
     nwi = gpd.read_file(NWI_PATH).to_crs(CRS)
     nhd = gpd.read_file(NHD_PATH).to_crs(CRS)
 
-    # Step A: optionally remove wetland-overlapping river geometry.
-    # For the graph-based path workflow, this is often useful before graphing.
+    # Remove wetland-overlapping river geometry
     nhd_trimmed = remove_wetland_overlap(nhd, nwi)
     nhd_trimmed = nhd_trimmed[nhd_trimmed.geometry.length > 1e-6]
     nhd_trimmed = nhd_trimmed[~nhd_trimmed.geometry.is_empty]
 
-    print(f"River features after wetland cleanup: {len(nhd_trimmed)}")
-
+    print("Building graph..")
     # Step B: build the graph
     graph, node_to_exact_xy, edge_geom_lookup = build_river_graph(nhd_trimmed)
     print(f"Graph nodes: {len(graph)}")
     print(f"Graph edges: {sum(len(v) for v in graph.values()) // 2}")
 
-    # Step C: tag nodes that touch a wetland
-    wetland_nodes = get_wetland_touching_nodes(graph, node_to_exact_xy, nwi)
-    print(f"Wetland-touching nodes: {len(wetland_nodes)}")
+    # tag nodes that touch a wetland USING 3 Meter BUFFER
+    wetland_nodes = get_wetland_touching_nodes(graph, node_to_exact_xy, GisTools.buffer_gdf(nwi, 3))
 
+    # check touching wetland nodes
+    GisTools.plot_gdf([nwi, nhd_trimmed, graph_nodes_to_gdf(wetland_nodes, node_to_exact_xy, crs=CRS)])
+
+    #
     # Step D: enumerate all simple wetland-to-wetland paths
     all_paths = find_all_simple_wetland_paths(graph, wetland_nodes)
     print(f"Wetland-to-wetland paths found: {len(all_paths)}")
@@ -286,9 +279,6 @@ if __name__ == "__main__":
         if valid and len(coords) >= 2:
             river_paths.append(LineString(coords))
 
-    # Just as a sanity check, print the first few paths
-    for i, p in enumerate(valid_paths[:5]):
-        print(f"Path {i}: {p}")
 
     # Optional plotting
     fig, ax = plt.subplots()
