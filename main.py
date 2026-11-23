@@ -4,6 +4,7 @@ import matplotlib.pyplot as plt
 from GisTools import *
 from functools import wraps
 import time
+import pprint
 
 
 
@@ -152,16 +153,22 @@ def find_all_simple_wetland_paths(graph, wetland_nodes):
     - We do not revisit nodes within a single path.
     """
     all_paths = []
+    dead_ends = []
     wetland_list = sorted(wetland_nodes)
 
     for start in wetland_list:
-        stack = [(start, [start], {start})]
+        stack = [(None, start, [start], {start})]
 
         while stack:
-            current, path, visited = stack.pop()
+            prev, current, path, visited = stack.pop()
 
             for neighbor in sorted(graph.get(current, set())):
                 if neighbor in visited:
+                    continue
+                if prev and neighbor not in graph.get(prev, set()):
+                    continue
+                if len(graph.get(neighbor, set())) <= 1 and neighbor not in wetland_nodes:
+                    print(graph.get(neighbor, set()))
                     continue
 
                 new_path = path + [neighbor]
@@ -170,13 +177,13 @@ def find_all_simple_wetland_paths(graph, wetland_nodes):
                 if neighbor in wetland_nodes and neighbor != start:
                     all_paths.append(new_path)
 
-
                 # Continue walking only if we have not reached a wetland node yet.
                 if neighbor not in wetland_nodes:
-                    stack.append((neighbor, new_path, visited | {neighbor}))
+                    stack.append((current, neighbor, new_path, visited | {neighbor}))
 
     # Optional cleanup: remove exact duplicate paths created by different search orders.
     # Also canonicalize reversed paths so [A, B, C] and [C, B, A] are treated as one.
+
     unique = []
     seen = set()
     for p in all_paths:
@@ -188,7 +195,6 @@ def find_all_simple_wetland_paths(graph, wetland_nodes):
             unique.append(p)
 
     return unique
-
 
 def path_to_linestring(path, node_to_exact_xy, edge_geom_lookup):
     """Convert a node path into the actual river geometry along the path."""
@@ -216,10 +222,6 @@ def path_to_linestring(path, node_to_exact_xy, edge_geom_lookup):
 
 
 
-
-# -----------------------------------------------------------------------------
-# 6) Example workflow
-# -----------------------------------------------------------------------------
 if __name__ == "__main__":
 
     print("Loading NWI and NHD")
@@ -234,11 +236,12 @@ if __name__ == "__main__":
     print("Building graph..")
     # Step B: build the graph
     graph, node_to_exact_xy, edge_geom_lookup = build_river_graph(nhd_trimmed)
+
     print(f"Graph nodes: {len(graph)}")
     print(f"Graph edges: {sum(len(v) for v in graph.values()) // 2}")
 
     # tag nodes that touch a wetland USING 3 Meter BUFFER
-    wetland_nodes = get_wetland_touching_nodes(graph, node_to_exact_xy, GisTools.buffer_gdf(nwi, 3))
+    wetland_nodes = get_wetland_touching_nodes(graph, node_to_exact_xy, GisTools.buffer_gdf(nwi, 1))
 
     # check touching wetland nodes
     GisTools.plot_gdf([nwi, nhd_trimmed, graph_nodes_to_gdf(wetland_nodes, node_to_exact_xy, crs=CRS)])
@@ -291,6 +294,6 @@ if __name__ == "__main__":
 
     # If you want a GeoDataFrame of the river-only paths, this is the correct one:
     path_gdf = gpd.GeoDataFrame(geometry=river_paths, crs=CRS)
-    GisTools.write_shapefile_from_gdf(path_gdf)
+    #GisTools.write_shapefile_from_gdf(path_gdf)
     GisTools.plot_gdf([nhd_trimmed, path_gdf])
 

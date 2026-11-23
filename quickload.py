@@ -2,9 +2,6 @@ import geopandas as gpd
 import time
 from functools import wraps
 
-
-
-
 def timer(func):
     """Used for testing to time function run times"""
     @wraps(func)
@@ -15,8 +12,6 @@ def timer(func):
         print(f"{func.__name__} took {elapsed:.4f} seconds")
         return result
     return wrapper
-
-file = r"WA_3dhp_Flowline.shp"
 
 @timer
 def quick_shp_to_gdf(file):
@@ -44,3 +39,14 @@ def quick_gdb_to_gdf(gdb_path):
     engine="pyogrio",
     )
     return gdf
+
+@timer
+def shp_to_gdf(file):
+    gdf = gpd.read_file(file)
+    return gdf
+
+
+if __name__ == "__main__":
+    file = r"gis/WA_3dhp_Flowline.shp"
+    gdf1 = shp_to_gdf(file)
+    gdf2 = quick_shp_to_gdf(file)
