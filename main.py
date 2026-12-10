@@ -158,7 +158,6 @@ def find_all_simple_wetland_paths(graph, wetland_nodes):
 
     for start in wetland_list:
         stack = [(None, start, [start], {start})]
-
         while stack:
             prev, current, path, visited = stack.pop()
 
