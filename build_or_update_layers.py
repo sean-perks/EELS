@@ -35,7 +35,7 @@ CRS = "EPSG:9674"
 # National wetland Inventory
 NWI_FILEPATH_GDB = r"gis/WA_geodatabase_wetlands.gdb"
 NWI_LAYER = "WA_Wetlands"
-NWI_TARGET_WETLANDS = ['Lake' 'Freshwater Pond', 'Freshwater Emergent Wetland',
+NWI_TARGET_WETLANDS = ['Lake', 'Freshwater Pond', 'Freshwater Emergent Wetland',
                              'Freshwater Forested/Shrub Wetland',
                              'Other',
                              'Freshwater Emergent Wetlands'
@@ -92,7 +92,8 @@ def build_state_national_wetland_inventory(file=NWI_FILEPATH_GDB, layer=NWI_LAYE
     return nwi
 
 
-# @fixme Do not use this function! the 3dhp data is too large for memory and may crash the computer. Clip PAIRWISE in arcpro then load that
+# @fixme Do not use this function! the 3dhp data is too large for memory and may crash the computer.
+#  currently Clip PAIRWISE in arcpro then load that, eventually will buffer memory
 @timer
 def build_nhd(file_path=NHD_CONUS_GDB, layer=NHD_FLOWLINE_LAYER):
     # this is too large to complete on memory so just clip to a state level shp in arcpro then load that.
@@ -141,34 +142,3 @@ if __name__ == "__main__":
     GisTools.plot_gdf([nhd, nwi])
 
 
-"""
-Land and Landowner Eligibility Policy Document
-    1. Any riparian corridor between two protected wetlands. 
-    Needs:
-        - Map and consolidate protected areas
-        - NWI map wetlands on protected lands (usfws) (exclude marine or esturine) 
-            Lac and pal from NWI
-            Rivers from National Hydrology Dataset. 
-            # owners between TWO wetlands that are connected by rivers. 
-            max 3 OWNERS between two protected wetlands. 
-            2 acre wetland minimum
-
-
-    2.  field that 
-        1. has not been farmed for 5+ years, 
-        2. contains any wetland (protected or not) 
-        basically an increasingly wet farm
-        usa annual nlcd-landcover!
-            - Cultivated crops
-            - pasture/hay
-            -grassland/herbaceous
-            -sedge/herbaceous
-
-            - open water
-            - emergant/herbaceous wetland
-            - woody wetland
-
-    3. 
-
-
-"""

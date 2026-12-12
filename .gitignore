@@ -55,3 +55,5 @@ gis/
 
 # Keep project source files tracked; only ignore data-heavy outputs.
 # If you later want to track a specific GIS file, use git add -f <file>
+
+notes.txt
