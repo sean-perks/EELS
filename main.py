@@ -6,9 +6,13 @@ from functools import wraps
 import time
 import pprint
 
+"""
+IN PROGRESS - need to finish
+
+"""
 
 
-#  1. Inputs
+#  inputs
 NHD_PATH = r"gis\testing\Test_Area_1.shp"
 NWI_PATH = r"gis\testing\NWI_test_area.shp"
 CRS = "EPSG:9674"
@@ -25,7 +29,7 @@ def timer(func):
         return result
     return wrapper
 
-# 2. Graph/GIS helpers
+# graph/GIS helpers
 def snap_point(xy, snap_distance=SNAP_DISTANCE):
     """
     Convert a real x/y coordinate into a stable graph node key.
@@ -120,7 +124,7 @@ def remove_wetland_overlap(river_gdf, wetland_gdf):
     return river_outside_wetlands
 
 
-# 3. Wetland tagging
+# wetland tagging
 @timer
 def get_wetland_touching_nodes(graph, node_to_exact_xy, wetland_gdf):
     node_points = gpd.GeoDataFrame(
@@ -140,8 +144,10 @@ def get_wetland_touching_nodes(graph, node_to_exact_xy, wetland_gdf):
 
     return set(hits["node"])
 
-
-# 4. Path enumeration
+# @fixme this function is NOT correct. I am still working out the logic. Once it is complete, it will return
+# all rivers that touch two protected wetlands. Then I will intersect them on the parcel data
+# and any line that intersects 6 or less parcels will be returned fo potential easements.
+# path enumeration
 def find_all_simple_wetland_paths(graph, wetland_nodes):
     """
     Return all simple paths between wetland nodes.
@@ -150,7 +156,7 @@ def find_all_simple_wetland_paths(graph, wetland_nodes):
         [wetland_node_A, river_node_1, river_node_2, wetland_node_B]
 
     - This is every route from one wetland-touching node to another.
-    - We do not revisit nodes within a single path.
+    - do not revisit nodes within a single path.
     """
     all_paths = []
     dead_ends = []
@@ -180,8 +186,8 @@ def find_all_simple_wetland_paths(graph, wetland_nodes):
                 if neighbor not in wetland_nodes:
                     stack.append((current, neighbor, new_path, visited | {neighbor}))
 
-    # Optional cleanup: remove exact duplicate paths created by different search orders.
-    # Also canonicalize reversed paths so [A, B, C] and [C, B, A] are treated as one.
+    # cleanup to remove exact duplicate paths created by different search orders.
+    # fix reversed paths so [A, B, C] and [C, B, A] are treated as one.
 
     unique = []
     seen = set()
@@ -245,20 +251,16 @@ if __name__ == "__main__":
     # check touching wetland nodes
     GisTools.plot_gdf([nwi, nhd_trimmed, graph_nodes_to_gdf(wetland_nodes, node_to_exact_xy, crs=CRS)])
 
-    #
-    # Step D: enumerate all simple wetland-to-wetland paths
+
+    # enumerate all simple wetland-to-wetland paths
     all_paths = find_all_simple_wetland_paths(graph, wetland_nodes)
     print(f"Wetland-to-wetland paths found: {len(all_paths)}")
 
-    # Revert the over-filtering. The graph should include valid wetland-to-wetland
-    # connections, including direct links and multi-segment chains.
-    # If a path has only a single wetland-to-wetland edge, that is still a valid
-    # connection in the network; we keep the actual river geometry reconstruction
-    # logic and let downstream filtering decide whether to show it.
+
     valid_paths = all_paths
     print(f"Valid wetland paths retained: {len(valid_paths)}")
 
-    # Step E: convert each path to a LineString using the actual river segments.
+    # convert each path to a LineString using the actual river segments.
     river_paths = []
     for path in valid_paths[:10]:
         coords = []
@@ -282,7 +284,6 @@ if __name__ == "__main__":
             river_paths.append(LineString(coords))
 
 
-    # Optional plotting
     fig, ax = plt.subplots()
     nhd_trimmed.plot(ax=ax, color='blue', linewidth=1)
     nwi.plot(ax=ax, color='green', alpha=0.3)
@@ -291,7 +292,7 @@ if __name__ == "__main__":
         ax.plot(x, y, color='red', linewidth=2)
     plt.show()
 
-    # If you want a GeoDataFrame of the river-only paths, this is the correct one:
+    # gdf of the river-only paths, this is the correct one:
     path_gdf = gpd.GeoDataFrame(geometry=river_paths, crs=CRS)
     #GisTools.write_shapefile_from_gdf(path_gdf)
     GisTools.plot_gdf([nhd_trimmed, path_gdf])
