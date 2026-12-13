@@ -32,10 +32,10 @@ def timer(func):
 # graph/GIS helpers
 def snap_point(xy, snap_distance=SNAP_DISTANCE):
     """
-    Convert a real x/y coordinate into a stable graph node key.
+    convert a real x/y coordinate into a stable graph node key
 
-    The goal is to collapse near-identical endpoints together so a single
-    channel junction does not get split into tiny floating-point differences.
+    goal is to collapse near identical endpoints together so a single channel junction does not get split 
+    into tiny floating-point differences
     """
     xy = tuple(xy)
     if len(xy) < 2:
@@ -47,14 +47,18 @@ def snap_point(xy, snap_distance=SNAP_DISTANCE):
 
 def build_river_graph(river_gdf):
     """
-    Build an undirected graph from the river network.
+    builds an undirected graph from the river network
 
     graph[node] = set(neighbor_nodes)
     node_to_exact_xy[node] = (x, y)
     edge_geom_lookup[(min_node, max_node)] = original_line_geometry
 
+<<<<<<< Updated upstream
     The graph stores connectivity only. keep exact spatial coordinates
     separately to later convert a node path back into a line
+=======
+    The graph stores connectivity only. exact spatial coordinate stored separately so we can later convert a node path back into a plottable line.
+>>>>>>> Stashed changes
     """
     graph = {}
     # nodes as key, value is node original coords
@@ -70,7 +74,11 @@ def build_river_graph(river_gdf):
         if geom is None or geom.is_empty:
             continue
 
+<<<<<<< Updated upstream
         # ome features may be MultiLineString. Treat each part separately.
+=======
+        #ome features may be MultiLineString - treat each part separately
+>>>>>>> Stashed changes
         if geom.geom_type == "MultiLineString":
             parts = list(geom.geoms)
         else:
