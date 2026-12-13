@@ -53,12 +53,8 @@ def build_river_graph(river_gdf):
     node_to_exact_xy[node] = (x, y)
     edge_geom_lookup[(min_node, max_node)] = original_line_geometry
 
-<<<<<<< Updated upstream
     The graph stores connectivity only. keep exact spatial coordinates
     separately to later convert a node path back into a line
-=======
-    The graph stores connectivity only. exact spatial coordinate stored separately so we can later convert a node path back into a plottable line.
->>>>>>> Stashed changes
     """
     graph = {}
     # nodes as key, value is node original coords
@@ -74,11 +70,7 @@ def build_river_graph(river_gdf):
         if geom is None or geom.is_empty:
             continue
 
-<<<<<<< Updated upstream
-        # ome features may be MultiLineString. Treat each part separately.
-=======
-        #ome features may be MultiLineString - treat each part separately
->>>>>>> Stashed changes
+        # some features may be MultiLineString. Treat each part separately.
         if geom.geom_type == "MultiLineString":
             parts = list(geom.geoms)
         else:
