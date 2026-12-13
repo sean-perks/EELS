@@ -93,11 +93,7 @@ def build_state_national_wetland_inventory(file=NWI_FILEPATH_GDB, layer=NWI_LAYE
 
 
 # @fixme Do not use this function! the 3dhp data is too large for memory and may crash the computer.
-<<<<<<< Updated upstream
-#  currently Clip PAIRWISE in arcpro then load that, eventually will buffer memory
-=======
-#  Clip PAIRWISE in arcpro then load that todo item is to 
->>>>>>> Stashed changes
+#  currently Clip PAIRWISE in arcpro then load that, eventually will load in chunks!
 @timer
 def build_nhd(file_path=NHD_CONUS_GDB, layer=NHD_FLOWLINE_LAYER):
     # this is too large to complete on memory so just clip to a state level shp in arcpro then load that.
