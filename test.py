@@ -84,20 +84,21 @@ def build_graph(nhd):
             # add start end to the reverse lookup
             segment_to_nodes[row['id3dhp']] = (start_node, end_node)
 
-            # setdefault only adds the key if it does not already exist.
-            # If it already exists, we leave it alone.
+            # setdefault only adds the key if it does not already exist
+            # If it already exists, we leave it alone
             graph.setdefault(start_node, set())
             graph.setdefault(end_node, set())
 
-            # Add the connection between the two endpoints.
-            # This is the essence of the graph.
-            # If one endpoint connects to the other, then the river segment is an edge.
+            # add the connection between the two endpoints
+            # IMPORTANT this is the essence of the graph
+            # if one endpoint connects to the other, then the river segment is an edge
             graph[start_node].add(end_node)
             graph[end_node].add(start_node)
 
             gdfs.append(GisTools.x_y_to_gdf(start_xy[0], start_xy[1], nhd.crs))
             gdfs.append(GisTools.x_y_to_gdf(end_xy[0], end_xy[1], nhd.crs))
     return graph, segment_to_nodes, gdfs
+
 
 def return_node_geoms(graph, fuzz=None):
     gdfs= []
@@ -141,16 +142,7 @@ if __name__ == "__main__":
     node_data = return_node_geoms(graph)
     node_gdf = gpd.GeoDataFrame(geometry=node_data, crs=CRS)
 
-
-    gdf1 = gpd.read_file(r"C:\Users\sperks\Documents\ArcGIS\Projects\EELS\test_diff_clip.shp")
-    gdf2 = gpd.read_file(r"C:\Users\sperks\Documents\ArcGIS\Projects\EELS\test_node_points.shp")
-
-    GisTools.plot_gdf([gdf1, gdf2])
-    GisTools.plot_gdf([nhd_dif, node_gdf])
-
-    
-
-    #pprint.pp(graph)
+    pprint.pp(graph)
 
 
 
